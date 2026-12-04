@@ -65,46 +65,69 @@ backup() { # backup $c ; Implements the backup interactive commands.
       fi
       ;;
     
-    c ) ### Creates a volume or a disk image from such a source.
-      #### Considers the system SD-card on a Raspberry-Pi.
+    c ) ### Creates a volume or a disk image from a source.
+      echo -e '- Disk images are found on:\n\t {~/{Desktop,etc},/media/$USER/*/etc}/*.{img,img.xy,iso}.\n-They are available before running this command.'
+      #### Defines the disk images and available disks as source
+      imgs="`ls -sh1 {~/{Desktop,etc},/media/$USER/*/etc}/*.{img,img.xz,iso} 2>/dev/null | awk '{print $2 " of size " $1}'`"
+      ##### Considers the system SD-card on a Raspberry-Pi as source.
       if uname -a | grep -q rpi && [ -e /dev/mmcblk0 ] ; then disk0="/dev/mmcblk0 the present system SD-card" ; fi
-      #### Considers volume image files
-      if confirm "To proceed, if needed:\n-Consider the ./etc/*.img[.xz] backup disk files\n-Download a disk image there or on the Desktop\nWaiting for the confirmation ... OK"
-      then
-	if chooseVolume ; then imgs="$volume/etc/*.{img,img.xy}" ; fi
-	imgs="`ls -t1 $imgs ~/Desktop/*.{img,img.xy} 2>/dev/null`"
-      fi
-      ### Considers available disks
       setDisks
-      if . ~/bin/choose 'source' "Sources:\n$imgs\n$disks\n$disk0" ; then source="`echo $choice | awk '{ print $1 }'`" ; fi
-      img="`date --iso=seconds`-$$-`echo $source | sed s'/\/dev/\//'`.img"
-      if . ~/bin/choose 'target' "Targets:\n~/Desktop/$img\n$volume/etc/$img\n$disks" ; then target="`echo $choice | awk '{ print $1 }'`" ; fi
-      if [ \! -z "$source" -a \! -z "$target" ]
+      if . ~/bin/choose 'source' "Sources:\n$imgs\n$disks\n$disk0"
       then
-	if [ \! -z "`echo $source | grep -q '\.xz$'`" ] ; then needfor xz-utils ; unxz "$source" ; source="`echo $source | sed 's/.xz$//'`" ; fi
-	if confirm "Erase all data on $target and mirror $source in it"
-	then sudo dd if="$source" of="$target" bs=4M status=progress conv=fsync
+	source="`echo $choice | awk '{ print $1 }'`"
+	#### Creates the image of a disk
+	if [[ "$source" =~ "/dev/.*" ]]
+	then
+	  target="~/Desktop/`date --iso=seconds`-$$-`echo $source | sed s'/\/dev/\//'`.img"
+	  sudo dd if="$source" of="$target" bs=4M status=progress conv=fsync
+	  if [ \! -z "`which xz`" ] ; then xz -9q "$target" ; fi
+	#### Creates a disk from an image
+	else
+	  if [[ "$source" =~ ".*\.xz" ]] ; then needfor xz-utils ; unxz "$source" ; source="`echo $source | sed 's/.xz$//'`" ; fi
+	  if . ~/bin/choose 'target' "Targets:\n$disks"
+	  then
+	    target="`echo $choice | awk '{ print $1 }'`"
+	    if confirm "Erase all data on $target and mirror `basename $source` in it"
+	    then sudo dd if="$source" of="$target" bs=4M status=progress conv=fsync
+	    fi
+	  fi
 	fi
-	if [ \! -z "`echo $target | grep -q '\.img$'`" -a \! -z "`which xz`" ] ; then xz -9q "$target" ; fi
       fi
       ;;
     
-    f ) ### Formats a volume.
+    f ) ### Formats or rename a volume.
       setDisks
-      if . ~/bin/choose 'volume to erase and format' "`echo -e \"Available disk·s\n$disks\"`" ; then
+      if . ~/bin/choose 'volume to erase and format or simply rename' "`echo -e \"Available disk·s\n$disks\"`" ; then
         volumeDev="`echo $choice | awk '{ print $1 }'`"
-	if confirm "Erases all data and formats volume \"$volumeDev\", really" ; then 
+	if confirm "Erases all data and formats volume \"$volumeDev\", really"
+	then 
 	  sudo umount $volumeDev* 2>/dev/null
 	  sudo mkfs.ext4 $volumeDev
-	  while true ; do
-	    read -p "Volume name ? : " volumeName
-	    if confirm "Is \"$volumeName\" as volume name OK" ; then break ; fi
-	  done
-	  sudo e2label $volumeDev $volumeName
-	  sudo mkdir -p /media/$USER/$volumeName
-	  sudo mount $volumeDev /media/$USER/$volumeName
-	  sudo /bin/rm -rf /media/$USER/$volumeName/lost+found
 	fi
+	while true ; do
+	  read -p "Volume name ? (Return to escape) : " volumeName
+	  if [ -z "$volumeName" ] || confirm "Is \"$volumeName\" as volume name OK" ; then break ; fi
+	done
+	if [ \! -z "$volumeName" ]
+	then 
+	  sudo umount $volumeDev* 2>/dev/null
+	  fstype="`lsblk -n -r -o FSTYPE,TYPE $volumeDev | grep disk | awk '{print $1}'`"
+	  case "$fstype" in
+	    ext2 | ext3 | ext4 ) rename=e2label;;
+	    exFAT ) rename=exfatlabel;;
+	    FAT32 | vfat ) rename=fatlabel;;
+	    NTFS ) rename=ntfslabel;;
+	    * ) rename="";
+	  esac
+	  if [ -z "$rename" ]
+	  then echo "Unable to rename a disk of format=$fstype"
+	  else 
+	    sudo $rename $volumeDev $volumeName
+	    sudo mkdir -p /media/$USER/$volumeName
+	    sudo mount $volumeDev /media/$USER/$volumeName
+	    (sleep 2 ; sudo /bin/rm -rf /media/$USER/$volumeName/lost+found) &
+	  fi 
+	fi 
       fi
       ;;
     

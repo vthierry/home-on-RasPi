@@ -20,11 +20,14 @@
 
 ## Defines commands with a suitable name, since it is grepped to show the shortcut's usage.
 
-backup() {
-  console backup
-}
 scan() {
   simple-scan
+}
+notused() {
+  echo "Not used because Ctrl+F5 is used for slide presentation"
+}
+backup() {
+  console backup
 }
 ## Implements the Ctrl+F1 to Ctrl+F12 shortcuts, if any
 if [ -z "$1" ] ; then
@@ -36,7 +39,8 @@ else
     F2 ) screenshot &;;
     F3 ) gimp &;;
     F4 ) scan &;;
-    F5 ) backup &;;
+    F5 ) notused &;;
+    F6 ) backup &;;
     #### We need to write '*)' and not '* )'for the automatic usage greeping.
     *) lxterminal --profile=xterm --geometry=32x10+10+32 -e "bash -c '$0 ; read cont'" ;;
   esac
