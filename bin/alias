@@ -26,8 +26,8 @@ alias e='($EDITOR &)' # Usage e ; Starts the prefered editor.
 alias f='pcmanfm' # Usage: f ; Opens the file manager for the current directory.
 i() { # Usage: i ; Inspects the local network and provides the available human readable information.
   needfor arp-scan
-  echo -e "Local netwok scan:\n|       IP      |       MAC       | HOSTNAME                            | VENDOR                                    |\n|---------------|-----------------|-------------------------------------|-------------------------------------------|"
-  sudo arp-scan -r 5 --l -g -d -x --format="|\${ip;-15}|\${mac;17}| \${name;-36}| \${vendor;-42}|"
+  echo -e "Local network scan:\n|       IP      |       MAC       | HOSTNAME                            | VENDOR                                    |\n|---------------|-----------------|-------------------------------------|-------------------------------------------|"
+  sudo arp-scan -r 5 --localnet -g -d -x --format="|\${ip;-15}|\${mac;17}| \${name;-36}| \${vendor;-42}|"
 }
 alias k='killall' # Usage: k ; Kill all processes of a given name.
 l() {  # Usage: l [$delay-in-minutes] ; Lists files modified since less than the $delay-in-minutes, default is 60 mn.
