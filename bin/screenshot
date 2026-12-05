@@ -11,8 +11,17 @@ fi
 
 file="$HOME/Desktop/screenshot-`date +%Y-%m-%dT%H-%M-%S`.png"
 
-(ffmpeg -f x11grab -framerate 1 -video_size "`xrandr | awk '/*/ {print $1}' | head -1`" -i "$DISPLAY" -vframes 1 /tmp/$$-%3d.png ;
- mv /tmp/$$-001.png $file ; gimp $file) > /dev/null 2> /dev/null &
+screenshot() {
+  if [ "$XDG_SESSION_TYPE" = "x11" ]
+  then
+    ffmpeg -f x11grab -framerate 1 -video_size "`xrandr | awk '/*/ {print $1}' | head -1`" -i "$DISPLAY" -vframes 1 /tmp/$$-%3d.png ; mv /tmp/$$-001.png $file
+  else
+    needor grim
+    grim $file
+  fi
+  }
+
+(screenshot ; gimp $file) > /dev/null 2> /dev/null &
 
 
 

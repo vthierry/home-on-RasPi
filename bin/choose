@@ -10,6 +10,7 @@ Asks a for an option between 1 up to no more than 26 values.
   - (ii) Then, there is one option by row.
 On return:
 - Sets the \`choice\` environment temporary variable, if a choice is made, otherwise \`choice\` is unset.
+  - Also sets \`choice_1\` with the 1st argument of choice, and  \`choice_2\` with 2nd one.
 Notes:
 - It can be used in a conditional construct of the form \`if . ~/bin/choose "\$name" "\$values" ; then …\`.
 - The call sequence includes a '.' unless \`alias choose='. ~/bin/choose'\` is defined. 
@@ -42,6 +43,8 @@ else
     if [ "$rep" \!= 0 ] ; then
       rep="`printf \"%d\" \"'$rep\"`"
       export choice="`echo -e \"$l\" | head -n $((rep-95)) | tail -1 | sed 's/[a-z]: //'`"
+      export choice_1="`echo $choice |  awk '{ print $1 }'`"
+      export choice_2="`echo $choice |  awk '{ print $2 }'`"
       return 0
     else
       return 1

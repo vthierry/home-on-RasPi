@@ -20,21 +20,27 @@ if [ "$1" = -h -o "$1" = --help ] ; then usage ; exit ; fi
    
 ## Implements backup utilitaries.
 
-chooseVolume() { # chooseVolume [-f] ; for the backup volume reference, if not yet defined; -f: avoids mount-ro behavior on error.
-  if . ~/bin/choose "backup volume" "`sudo df -a -H --output=source,target,used,avail | grep -E '^(/dev/sd|Filesystem)'`" ; then
-    volumeDev="`echo $choice | awk '{ print $1 }'`"
-    volume="`echo $choice | awk '{ print $2}'`"
-    if [ "$1" = -f ] ## This avoids spurious remount on not critical errors
-    then
-      sudo umount $volumeDev
-      sudo mount errors=continue $volumeDev $volume
+chooseVolume() { # chooseVolume [-r] [-f] ; for the backup volume reference, if not yet defined;
+  				# -r: re-ask for the volume, even if already given
+                                # -f: avoids mount-ro behavior on error.
+  if [ "$1" = -r ] ; then shift ; volume="" ; fi
+  if [ -z "$volume" ]
+  then
+    if . ~/bin/choose "backup volume" "`sudo df -a -H --output=source,target,used,avail | grep -E '^(/dev/sd|Filesystem)'`" ; then
+      volumeDev="$choice_1"
+      volume="$choice_2"
+      if [ "$1" = -f ] ## This avoids spurious remount on not critical errors
+      then shift
+	sudo umount $volumeDev
+	sudo mount errors=continue $volumeDev $volume
+      fi
     fi
   fi
   if [ -z "$volume" ] ; then return 1 ; else return 0 ; fi
 }
 volume=""
 
-setDisks() { # setDisk ; Sets the available disk's list, recognized by size
+setDisks() { # setDisks ; Sets the available disk's list, recognized by size
   if [ -z "$disks" ]
   then disks="`lsblk -n -r -o NAME,SIZE,TYPE /dev/sd* | grep disk | sed 's/^\([^ ]*\) *\(.*\)disk/\/dev\/\1 of size \2/'`"
   fi
@@ -66,7 +72,8 @@ backup() { # backup $c ; Implements the backup interactive commands.
     b ) ### Backups the home directory on an external backup volume.
       if chooseVolume ; then 
 	mkdir -p $volume/home
-	$rsync --delete-excluded --exclude '.config/chromium/Singleton*' --archive "/home/$USER/" "$volume/home/"
+	/bin/rm -rf ~/{.cache,.emacs.d,~/.local/share/Trash/{files,info}/*,.sudo_as_admin_successful,.Xauthority,.xsession-errors*}
+	$rsync --delete-excluded --exclude '.config/chromium/Singleton*' "/home/$USER" "$volume/home/"
       fi
       ;;
     
@@ -79,24 +86,34 @@ backup() { # backup $c ; Implements the backup interactive commands.
       setDisks
       if . ~/bin/choose 'source' "Sources:\n$imgs\n$disks\n$disk0"
       then
-	source="`echo $choice | awk '{ print $1 }'`"
+	source="$choice_1"
+	#### Creates a backup of the SD-card
+	if [ "$source" = "/dev/mmcblk0" ]
+	then
+	  imgsdir="`ls -sh1 /media/$USER/*/etc`"
+	  if . ~/bin/choose 'target' "Targets:\n$imgsdir\n$disks"
+	  then
+	    target="$choice_1"
+	    if [[ "$target" =~ "/dev/.*" ]]
+	    then
+	      sudo dd if="$source" of="$target" bs=4M status=progress conv=fsync
+	    else
+	      target="$target/`date --iso=seconds`-$$-`echo $source | sed s'/\/dev/\//'`.img"
+	      sudo dd if="$source" of="$target" bs=4M status=progress conv=fsync
+	    fi
+	  fi
 	#### Creates the image of a disk
 	if [[ "$source" =~ "/dev/.*" ]]
 	then
-	  pdir="{Desktop,etc,.ssh}" 
-	  if [ "$source" = /dev/mmcblk0 ] && confirm "Shall we skip ~/$pdir private files, using an external disk"
-	  then chooseVolume ; vtmp="$volume/tmp$$~/" ; /bin/rm -rf $vtmp ; mkdir $vtmp ; mv ~/$pdir $vtmp ; mkdir ~/$pdir
-	  fi
-	  target="~/Desktop/`date --iso=seconds`-$$-`echo $source | sed s'/\/dev/\//'`.img"
 	  sudo dd if="$source" of="$target" bs=4M status=progress conv=fsync
+	  target="~/Desktop/`date --iso=seconds`-$$-`echo $source | sed s'/\/dev/\//'`.img"
 	  if [ \! -z "`which xz`" ] ; then xz -9q "$target" ; fi
-	  if [ -d "$vtmp" ] ; then rmdir ~/$pdir ; mv $vtmp/$pdir ~ ; rmdir $vtmp ; fi
 	#### Creates a disk from an image
 	else
 	  if [[ "$source" =~ ".*\.xz" ]] ; then needfor xz-utils ; unxz "$source" ; source="`echo $source | sed 's/.xz$//'`" ; fi
 	  if . ~/bin/choose 'target' "Targets:\n$disks"
 	  then
-	    target="`echo $choice | awk '{ print $1 }'`"
+	    target="$choice_1"
 	    if confirm "Erase all data on $target and mirror `basename $source` in it"
 	    then sudo dd if="$source" of="$target" bs=4M status=progress conv=fsync
 	    fi
@@ -108,7 +125,7 @@ backup() { # backup $c ; Implements the backup interactive commands.
     f ) ### Formats or rename a volume.
       setDisks
       if . ~/bin/choose 'volume to erase and format or simply rename' "`echo -e \"Available disk·s\n$disks\"`" ; then
-        volumeDev="`echo $choice | awk '{ print $1 }'`"
+        volumeDev="$choice_1"
 	if confirm "Erases all data and formats volume \"$volumeDev\", really"
 	then 
 	  sudo umount $volumeDev* 2>/dev/null
@@ -141,13 +158,19 @@ backup() { # backup $c ; Implements the backup interactive commands.
       fi
       ;;
     
-    r ) ### Repairs the volume (e.g., mounted in read-only).
+    m ) ### Mends, i.e. repairs, a volume (e.g., mounted in read-only).
       echo -e '- It is often mounted in read-only mode after an abrupt disconnection.\n- If the device is blocked "busy" now:\n  - check that all application (filer, terminal) using the volume are closed,\n  - wait a few seconds and rerun;\n  - if it persists, you may have to reboot first and then rerun this command.'
-      if chooseVolume ; then 
+      if chooseVolume -r ; then 
 	sudo umount $volumeDev 2>/dev/null
 	sudo fsck -y $volumeDev
       else
 	echo "Manually run \`fsck -y \$dev \` to repair the volume, knowing the corresponding device \$dev"
+      fi
+      ;;
+
+    r ) ### Restores the home directory from an external backup volume.
+      if chooseVolume ; then 
+	$rsync "$volume/home/$USER" "/home/"
       fi
       ;;
     
@@ -160,6 +183,19 @@ backup() { # backup $c ; Implements the backup interactive commands.
       ;;
 
     ## Implements hidden commands, using upper-case letters.
+
+    C ) ### [Hidden] Creates a SD-card on a Raspberry-Pi as a model without personal data
+      if [ -e /dev/mmcblk0 ]
+      then 
+	echo 'First backup all files on backup disk'
+	$0 b
+	/bin/rm -rf ~/{Desktop,etc,.git,.gitconfig,.gitignore,.local/share/{audacity,gvfs-metadata,keyrings,pki,vlc},README.md,sketchbook,.ssh}
+	setDisks
+ 	if . ~/bin/choose 'target' "Targets:\n$disks"
+	then
+	  target="$choice_1"
+	  sudo dd if="$source" of="$target" bs=4M status=progress conv=fsync
+	fi
 
     U ) ### [Hidden] Uploads the 'vthierry' smartphone's picture, specific to this user, although it may inspire for your own usage.
       uploadsSmartphoneMedias () {
