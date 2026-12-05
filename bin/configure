@@ -44,6 +44,7 @@ sudo apt autopurge -qq -y
 ## Adds useful system ackages.
 sudo apt update -qq -y
 sudo apt install -qq -y git                    # Git is preinstalled (thus a simple reminder here).
+sudo apt install -qq -y gitk                    # Git browser.
 sudo apt install -qq -y nodejs                 # JavaScript is used for Web interaction and many useful tools.
 sudo apt install -qq -y speedtest-cli          # Very useful to test the internet speed test.
 sudo apt install -qq -y wayland-utils          # Used in scripts
@@ -65,8 +66,8 @@ sudo apt install -qq -y wf-recorder      # A minimal screen recorder.
 #sudo apt install -qq -y libreoffice-calc       # The spreadsheet document editor.
 #sudo apt install -qq -y libreoffice-draw       # The reference drawing editor.
 #sudo apt install -qq -y libreoffice-impress    # The reference slide presentation editor.
-#sudo apt install -qq -y libreoffice-impress    # The reference slide presentation editor.
 #sudo apt install -qq -y inkscape                  # The reference vectorial graphics SVG editor.
+#sudo apt install -qq -y texlive-latex-base texlive-fonts-recommended texlive-latex-extra # For local latex compilation 
 #
 ## Adds useful development packages, in the https://github.com/vthierry/idnai context.
 #sudo apt install -qq -y emacs                  # The best universal computer editor of the … XXe century :), choose your one.
