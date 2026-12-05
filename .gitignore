@@ -13,7 +13,6 @@
 /.config/*
 !/.config/dconf
 !/.config/GIMP
-!/.config/kanshi
 !/.config/labwc
 !/.config/lxterminal
 !/.config/libfm
