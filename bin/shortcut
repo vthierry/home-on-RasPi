@@ -27,7 +27,7 @@ notused() {
   echo "Not used because Ctrl+F5 is used for slide presentation"
 }
 backup() {
-  console backup
+  terminal backup
 }
 ## Implements the Ctrl+F1 to Ctrl+F12 shortcuts, if any
 if [ -z "$1" ] ; then
