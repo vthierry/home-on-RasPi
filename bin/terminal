@@ -24,7 +24,6 @@ if [ "$1" = "-n" ] ; then shift ; ($0 -t ' ' -g 64x2-1+40 -s 5 echo $* &) ; exit
 geometry="80x16"
 bye='; if [ "$?" \!= 0 ] ; then echo …done. ; read cont ; fi'
 minimized=false
-cd ~/Desktop
 while [ \! -z "$1" ] ; do case "$1" in
  -h | --help ) usage ; exit ;;
  -t ) title="$2"; shift ;;
@@ -44,6 +43,7 @@ then command="bash" ; if [ -z "$title" ] ; then title="Terminal: `pwd | sed s/^.
 else command="bash -c '$*$bye'"
 fi
 if [ -z "$title" ] ; then title="`basename $(echo $1 | awk '{print $1}')`" ; fi
+if [ -z "$mydir" ] ; then cd ~/Desktop ; fi
 
 terminal() {
   if [ \! -z "`which lxterminal`" ]

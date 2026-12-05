@@ -41,3 +41,6 @@ alias t='terminal' # Usage: t [-t $title] [-g ${width}x${height}] [-d $directory
 u() { # Usage: u $command ; Usage (man page) of a given command opens in a popup window.
   if [ \! -z "$1" ] ; then terminal man $1 ; fi
 }
+video2mp3 () {
+  ffmpeg -i $1 $1.mp3
+}

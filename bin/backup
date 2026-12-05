@@ -8,8 +8,9 @@ commands() {
 
 usage() {
   cat <<EOU
-  Usage: backup
+  Usage: backup [\$options]
 Backups user file and manages external volumes.
+ - If no option in argument runs in interactive mode.
 Options:
 EOU
   commands
@@ -19,11 +20,15 @@ if [ "$1" = -h -o "$1" = --help ] ; then usage ; exit ; fi
    
 ## Implements backup utilitaries.
 
-chooseVolume() { # chooseVolume ; for the backup volume reference, if not yet defined.
+chooseVolume() { # chooseVolume [-f] ; for the backup volume reference, if not yet defined; -f: avoids mount-ro behavior on error.
   if . ~/bin/choose "backup volume" "`sudo df -a -H --output=source,target,used,avail | grep -E '^(/dev/sd|Filesystem)'`" ; then
-    echo "$choice"
     volumeDev="`echo $choice | awk '{ print $1 }'`"
     volume="`echo $choice | awk '{ print $2}'`"
+    if [ "$1" = -f ] ## This avoids spurious remount on not critical errors
+    then
+      sudo umount $volumeDev
+      sudo mount errors=continue $volumeDev $volume
+    fi
   fi
   if [ -z "$volume" ] ; then return 1 ; else return 0 ; fi
 }
@@ -78,9 +83,14 @@ backup() { # backup $c ; Implements the backup interactive commands.
 	#### Creates the image of a disk
 	if [[ "$source" =~ "/dev/.*" ]]
 	then
+	  pdir="{Desktop,etc,.ssh}" 
+	  if [ "$source" = /dev/mmcblk0 ] && confirm "Shall we skip ~/$pdir private files, using an external disk"
+	  then chooseVolume ; vtmp="$volume/tmp$$~/" ; /bin/rm -rf $vtmp ; mkdir $vtmp ; mv ~/$pdir $vtmp ; mkdir ~/$pdir
+	  fi
 	  target="~/Desktop/`date --iso=seconds`-$$-`echo $source | sed s'/\/dev/\//'`.img"
 	  sudo dd if="$source" of="$target" bs=4M status=progress conv=fsync
 	  if [ \! -z "`which xz`" ] ; then xz -9q "$target" ; fi
+	  if [ -d "$vtmp" ] ; then rmdir ~/$pdir ; mv $vtmp/$pdir ~ ; rmdir $vtmp ; fi
 	#### Creates a disk from an image
 	else
 	  if [[ "$source" =~ ".*\.xz" ]] ; then needfor xz-utils ; unxz "$source" ; source="`echo $source | sed 's/.xz$//'`" ; fi
@@ -146,7 +156,7 @@ backup() { # backup $c ; Implements the backup interactive commands.
       ;;
     
     u ) ### Updates and upgrades the installation, using apt.
-      (sudo apt update -q -y  ; sudo apt full-upgrade -q -y ; sudo apt autoremove -q -y ; sudo apt-file update)  2>&1 | grep -E -v '(^[HGRW]|configured multiple times|^ *$)'
+      (sudo apt update -qq -y ; sudo apt full-upgrade -qq -y ; sudo apt autoremove -qq -y ; sudo apt-file update -qq -y)  2>&1 | grep -E -v '(^[HGRW]|configured multiple times|^ *$)'
       ;;
 
     ## Implements hidden commands, using upper-case letters.
@@ -170,16 +180,13 @@ backup() { # backup $c ; Implements the backup interactive commands.
     
     V ) ### [Hidden] Backups the 'vthierry' smartphone medias, specific to this user, although it may inspire for your own usage.
       backupMediaFiles() {
-	echo 'Backups WhatsApp media files'
+ 	echo 'Backups WhatsApp media files'
 	WhatsApp="$SmartPhoneDir/Stockage interne/Android/media/com.whatsapp/WhatsApp/Media/"
-	mkdir -p  "$volume/my-medias/WhatsApp/Media/"
-	$rsync "$WhatsApp/WhatsApp Images/" "$volume/my-medias/WhatsApp/Media/"
-	$rsync "$WhatsApp/WhatsApp Audio/" "$volume/my-medias/WhatsApp/Media/"
-	$rsync "$WhatsApp/WhatsApp Video/" "$volume/my-medias/WhatsApp/Media/"
-	#### Also backup a specific repertory of private music
+	mkdir -p  "$volume/my-medias/WhatsAppMedia"
+	for d in Images Audio Video ; do $rsync "$WhatsApp/WhatsApp $d" "$volume/my-medias/WhatsAppMedia/" ; done
 	echo 'Backups my-music'
 	$rsync --delete-excluded "$SmartPhoneDir/Stockage interne/my-music" "$volume"
-      }
+       }
       if chooseVolume ; then forSmartPhone backupMediaFiles ; fi
       ;;
 
@@ -188,6 +195,8 @@ backup() { # backup $c ; Implements the backup interactive commands.
 }
 
 
+## Implements the bash command
+if [ \! -z "$1" ] ; then while [ \! -z "$1" ] ; do backup "$1" ; shift ; done ; exit ; fi
 ## Implements the interactive backup menu.
 while true ; do
   echo 'Menu:' ; commands ; echo '  q: Quit' 
