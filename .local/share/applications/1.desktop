@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=Videodownload
-Exec=/home/user/bin/console videodownload
+Exec=/home/user/bin/terminal videodownload
 StartupNotify=false
 Terminal=false
 Icon=/usr/share/icons/PiXtrix/scalable/places/folder-videos.svg

@@ -103,7 +103,7 @@ backup() { # backup $c ; Implements the backup interactive commands.
 	    fi
 	  fi
 	#### Creates the image of a disk
-	if [[ "$source" =~ "/dev/.*" ]]
+	elif [[ "$source" =~ "/dev/.*" ]]
 	then
 	  sudo dd if="$source" of="$target" bs=4M status=progress conv=fsync
 	  target="~/Desktop/`date --iso=seconds`-$$-`echo $source | sed s'/\/dev/\//'`.img"
@@ -179,6 +179,8 @@ backup() { # backup $c ; Implements the backup interactive commands.
       ;;
     
     u ) ### Updates and upgrades the installation, using apt.
+      if ps -ef | grep -v grep | grep -q labwc ; then LABWC="+labwc" ; fi
+      echo "`uname -a` / xdg=$XDG_SESSION_TYPE$LABWC"
       (sudo apt update -qq -y ; sudo apt full-upgrade -qq -y ; sudo apt autoremove -qq -y ; sudo apt-file update -qq -y)  2>&1 | grep -E -v '(^[HGRW]|configured multiple times|^ *$)'
       ;;
 
@@ -196,6 +198,16 @@ backup() { # backup $c ; Implements the backup interactive commands.
 	  target="$choice_1"
 	  sudo dd if="$source" of="$target" bs=4M status=progress conv=fsync
 	fi
+      fi
+      ;;
+
+    R ) ### [Hidden] Repairs the desktop system after a spurious manipulation
+      sudo update
+      sudo apt install --reinstall rpd-wayland-all lightdm slick-greeter pi-greeter rpd-wayland-core
+      sudo systemctl restart lightdm​
+      sudo systemctl set-default graphical.target
+      if confirm "Reboot" ; then sudo reboot ; fi
+      ;;
 
     U ) ### [Hidden] Uploads the 'vthierry' smartphone's picture, specific to this user, although it may inspire for your own usage.
       uploadsSmartphoneMedias () {

@@ -41,17 +41,6 @@
     </Layout>
   </Menu>
   <Menu>
-    <Name>Graphics</Name>
-    <Layout>
-      <Merge type="menus"/>
-      <Filename>0.desktop</Filename>
-      <Filename>gimp.desktop</Filename>
-      <Filename>simple-scan.desktop</Filename>
-      <Filename>eom.desktop</Filename>
-      <Merge type="files"/>
-    </Layout>
-  </Menu>
-  <Menu>
     <Name>Development</Name>
     <Layout>
       <Merge type="menus"/>
@@ -87,7 +76,18 @@
       <Filename>3.desktop</Filename>
       <Filename>org.freedesktop.Xwayland.desktop</Filename>
       <Filename>agnostics.desktop</Filename>
-      <Filename>ca.desrt.dconf-editor.desktop</Filename>
+      <Filename>lightdm-settings.desktop</Filename>
+      <Merge type="files"/>
+    </Layout>
+  </Menu>
+  <Menu>
+    <Name>Graphics</Name>
+    <Layout>
+      <Merge type="menus"/>
+      <Filename>gimp.desktop</Filename>
+      <Filename>4.desktop</Filename>
+      <Filename>simple-scan.desktop</Filename>
+      <Filename>eom.desktop</Filename>
       <Merge type="files"/>
     </Layout>
   </Menu>

@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=Backup
-Exec=/home/user/bin/console backup
+Exec=/home/user/bin/terminal backup
 StartupNotify=false
 Terminal=false
 Icon=/usr/share/icons/PiXtrix/scalable/apps/xarchiver-extract.svg
