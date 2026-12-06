@@ -90,8 +90,8 @@ backup() { # backup $c ; Implements the backup interactive commands.
 	#### Creates a backup of the SD-card
 	if [ "$source" = "/dev/mmcblk0" ]
 	then
-	  imgsdir="`ls -sh1 /media/$USER/*/etc`"
-	  if . ~/bin/choose 'target' "Targets:\n$imgsdir\n$disks"
+	  imgsdir="`ls -sh1 /media/$USER/*/etc`\n"
+	  if . ~/bin/choose 'target' "Targets:\n$imgsdir$disks"
 	  then
 	    target="$choice_1"
 	    if [[ "$target" =~ "/dev/.*" ]]
