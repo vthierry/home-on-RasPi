@@ -35,3 +35,4 @@ Exec=agnostics
 StartupNotify=true
 Categories=System
 Terminal=false
+NoDisplay=true

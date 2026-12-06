@@ -66,6 +66,16 @@ SmartPhoneDir=""
 ### Synchronization command
 rsync="rsync -a -z --archive --info=progress2"
 
+dodd() { # dodd $source $target ; run the dd command after confirmation
+  if confirm "Erases `basename $2` and mirror `basename $1` on it"
+  then sudo dd if="$1" of="$2" bs=4M status=progress conv=fsync
+  fi
+}
+
+target_prefix() {
+  echo  "`date --iso=minutes | sed 's/T/-/' | sed 's/+.*//'`-`echo $1 | sed 's/\\/dev\\///'`"
+}
+
 backup() { # backup $c ; Implements the backup interactive commands.
   case "$1" in
 
@@ -78,45 +88,44 @@ backup() { # backup $c ; Implements the backup interactive commands.
       ;;
     
     c ) ### Creates a volume or a disk image from a source.
-      echo -e '- Disk images are found on:\n\t {~/{Desktop,etc},/media/$USER/*/etc}/*.{img,img.xy,iso}.\n-They are available before running this command.'
       #### Defines the disk images and available disks as source
+        ##### Images are on the ~/Desktop or on the media ~/etc directories
       imgs="`ls -sh1 {~/{Desktop,etc},/media/$USER/*/etc}/*.{img,img.xz,iso} 2>/dev/null | awk '{print $2 " of size " $1}'`"
-      ##### Considers the system SD-card on a Raspberry-Pi as source.
+        ##### Considers the system SD-card on a Raspberry-Pi as source.
       if uname -a | grep -q rpi && [ -e /dev/mmcblk0 ] ; then disk0="/dev/mmcblk0 the present system SD-card" ; fi
+        ##### Considers all connected disks.
       setDisks
-      if . ~/bin/choose 'source' "Sources:\n$imgs\n$disks\n$disk0"
+      if . ~/bin/choose 'source' "Sources:\n$imgs$disks\n$disk0"
       then
 	source="$choice_1"
 	#### Creates a backup of the SD-card
 	if [ "$source" = "/dev/mmcblk0" ]
 	then
-	  imgsdir="`ls -sh1 /media/$USER/*/etc`\n"
-	  if . ~/bin/choose 'target' "Targets:\n$imgsdir$disks"
+	  imgsdir="`ls -1d /media/$USER/*/etc 2>/dev/null`"
+	  if . ~/bin/choose 'target' "Targets:\n$imgsdir\n$disks"
 	  then
 	    target="$choice_1"
-	    if [[ "$target" =~ "/dev/.*" ]]
+	    if [[ "$target" =~ /dev/.* ]]
 	    then
-	      sudo dd if="$source" of="$target" bs=4M status=progress conv=fsync
+	      dodd $source $target
 	    else
-	      target="$target/`date --iso=seconds`-$$-`echo $source | sed s'/\/dev/\//'`.img"
-	      sudo dd if="$source" of="$target" bs=4M status=progress conv=fsync
+	      target="$target/`target_prefix $source`.img"
+	      dodd $source $target
 	    fi
 	  fi
 	#### Creates the image of a disk
-	elif [[ "$source" =~ "/dev/.*" ]]
+	elif [[ "$source" =~ /dev/.* ]]
 	then
-	  sudo dd if="$source" of="$target" bs=4M status=progress conv=fsync
-	  target="~/Desktop/`date --iso=seconds`-$$-`echo $source | sed s'/\/dev/\//'`.img"
+	  target="~/Desktop/`target_prefix $source`.img"
+	  dodd $source $target
 	  if [ \! -z "`which xz`" ] ; then xz -9q "$target" ; fi
 	#### Creates a disk from an image
 	else
-	  if [[ "$source" =~ ".*\.xz" ]] ; then needfor xz-utils ; unxz "$source" ; source="`echo $source | sed 's/.xz$//'`" ; fi
+	  if [[ "$source" =~ .*\.xz ]] ; then needfor xz-utils ; unxz "$source" ; source="`echo $source | sed 's/.xz$//'`" ; fi
 	  if . ~/bin/choose 'target' "Targets:\n$disks"
 	  then
 	    target="$choice_1"
-	    if confirm "Erase all data on $target and mirror `basename $source` in it"
-	    then sudo dd if="$source" of="$target" bs=4M status=progress conv=fsync
-	    fi
+	    dodd $source $target
 	  fi
 	fi
       fi
@@ -192,12 +201,15 @@ backup() { # backup $c ; Implements the backup interactive commands.
 	echo 'First backup all files on backup disk'
 	$0 b
 	/bin/rm -rf ~/{Desktop,etc,.git,.gitconfig,.gitignore,.local/share/{audacity,gvfs-metadata,keyrings,pki,vlc},README.md,sketchbook,.ssh}
+	sudo mv /etc/NetworkManager/system-connections $volume/etc
 	setDisks
  	if . ~/bin/choose 'target' "Targets:\n$disks"
 	then
 	  target="$choice_1"
-	  sudo dd if="$source" of="$target" bs=4M status=progress conv=fsync
+	  dodd $source $target
 	fi
+	$0 r
+	sudo mv $volume/etc/system-connections  /etc/NetworkManager
       fi
       ;;
 

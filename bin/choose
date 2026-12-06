@@ -17,7 +17,7 @@ Notes:
 EOU
 else
   unset choice
-  l="`echo -e \"$2\" | awk 'NR == 1 { print "   " $0 } NR > 1 { printf("%c: %s\n",NR+95,$0); }' ; echo '0: None'`"
+  l="`echo -e \"$2\n\" | awk 'NF { print $0 }' | awk 'NR == 1 { print "   " $0 } NR > 1 { printf("%c: %s\n",NR+95,$0); }' ; echo '0: None'`"
   n="`echo -e \"$l\" | wc -l`"
   if [ "$n" -gt 28 ] ; then echo "Too many options for the choose function, this is a programmer bug" ; return 1
   elif [ "$n" -lt 3 ] ; then echo -e "$l" ; echo "No option to choose" ; return 1
@@ -42,7 +42,7 @@ else
     fi
     if [ "$rep" \!= 0 ] ; then
       rep="`printf \"%d\" \"'$rep\"`"
-      export choice="`echo -e \"$l\" | head -n $((rep-95)) | tail -1 | sed 's/[a-z]: //'`"
+      export choice="`echo -e \"$l\" | head -n $((rep-95)) | tail -1 | sed 's/^[a-z]: //'`"
       export choice_1="`echo $choice |  awk '{ print $1 }'`"
       export choice_2="`echo $choice |  awk '{ print $2 }'`"
       return 0

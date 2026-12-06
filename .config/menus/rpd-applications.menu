@@ -26,21 +26,6 @@
     <Merge type="files"/>
   </Layout>
   <Menu>
-    <Name>Utility</Name>
-    <Layout>
-      <Merge type="menus"/>
-      <Filename>org.xfce.mousepad.desktop</Filename>
-      <Filename>galculator.desktop</Filename>
-      <Filename>xarchiver.desktop</Filename>
-      <Filename>org.gnome.Evince.desktop</Filename>
-      <Filename>emacs-term.desktop</Filename>
-      <Filename>yelp.desktop</Filename>
-      <Filename>org.gnome.Evince-previewer.desktop</Filename>
-      <Filename>gui-runcmd.desktop</Filename>
-      <Merge type="files"/>
-    </Layout>
-  </Menu>
-  <Menu>
     <Name>Development</Name>
     <Layout>
       <Merge type="menus"/>
@@ -88,6 +73,21 @@
       <Filename>4.desktop</Filename>
       <Filename>simple-scan.desktop</Filename>
       <Filename>eom.desktop</Filename>
+      <Merge type="files"/>
+    </Layout>
+  </Menu>
+  <Menu>
+    <Name>Utility</Name>
+    <Layout>
+      <Merge type="menus"/>
+      <Filename>org.xfce.mousepad.desktop</Filename>
+      <Filename>galculator.desktop</Filename>
+      <Filename>xarchiver.desktop</Filename>
+      <Filename>emacs-term.desktop</Filename>
+      <Separator/>
+      <Filename>emacs.desktop</Filename>
+      <Filename>yelp.desktop</Filename>
+      <Filename>gui-runcmd.desktop</Filename>
       <Merge type="files"/>
     </Layout>
   </Menu>

@@ -59,6 +59,7 @@ sudo apt install -qq -y yt-dlp                   # A tool for video downloading.
 sudo apt install -qq -y simple-scan           # A suitable image scanner.
 sudo apt install -qq -y grim                   # A minimal screenshot device.
 sudo apt install -qq -y wf-recorder      # A minimal screen recorder.
+sudo apt install -qq -y cheese            # A free camera recorder with audio very simple to use.
 #
 ## Adds office packages, if not working online.
 ### Note: The key point is that there is no need to install the whole LibreOffice productivity software, if only partially used.
